@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.vscode/
+# data, results and reports stay out of git
+/results/
+/reports/
+/data_work/

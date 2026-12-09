@@ -1,0 +1,25 @@
+{
+    "folders": [
+        {
+            "name": "seed_rec_revision_v2",
+            "path": "."
+        },
+        {
+            "name": "seed_rec_article_manuscript",
+            "path": "../seed_rec_article_manuscript"
+        },    
+        // {
+        //     "name": "seed_rec_revision",
+        //     "path": "../seed_rec_revision"
+        // },
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "/depot/ciampitti/apps/envs/mandrini_seed_rec_article/bin/python",
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "ms-python.black-formatter",
+        "[python]": {
+            "editor.defaultFormatter": "ms-python.black-formatter",
+            "editor.formatOnSave": true
+        }
+    }
+}

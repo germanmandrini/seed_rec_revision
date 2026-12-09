@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(//home/mandrini/repositories/seed_rec_revision/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_article/results/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_article/tables/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_article/figures/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_article/grid_factorial/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_article/data/soybeans/**)",
+      "Read(//depot/ciampitti/data/mandrini/seed_rec_revision/**)",
+      "Read(//depot/ciampitti/data/vmangidi/seed_rec_article/**)",
+      "Read(//home/mandrini/.claude/projects/-home-mandrini-repositories-seed-rec-article/**)",
+      "Read(//home/mandrini/.claude/projects/-home-mandrini-repositories-seed-rec-revision/**)",
+      "Read(//home/mandrini/.claude/plans/**)"
+    ]
+  }
+}
