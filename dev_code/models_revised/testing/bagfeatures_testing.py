@@ -40,8 +40,14 @@ warnings.filterwarnings("ignore")
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--study-dir", required=True)
-    ap.add_argument("--pool", choices=["validation", "testing"], required=True)
+    ap.add_argument("--pool", choices=["validation", "testing", "all2"], required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--drop",
+        nargs="*",
+        default=[],
+        help="numeric features to remove (ablation); the tuned hyperparameters are kept",
+    )
     ap.add_argument("--seeds", type=int, nargs="+", required=True)
     ap.add_argument(
         "--threads", type=int, default=int(os.environ.get("SLURM_CPUS_PER_TASK", 4))
@@ -58,6 +64,8 @@ def main():
     info = json.load(open(os.path.join(d, "run_info.json")))
     fam, target = info["family"], info["target"]
     num, cat = info["num_features"], info["cat_features"]
+    assert all(c in num for c in args.drop), args.drop
+    num = [c for c in num if c not in args.drop]
     it = pd.read_parquet(os.path.join(d, "tuning_iterations.parquet"))
     best = it.sort_values(["val_yield", "iteration"], ascending=[False, True]).iloc[0]
     params = SU.best_params(d, int(best["iteration"]), fam)

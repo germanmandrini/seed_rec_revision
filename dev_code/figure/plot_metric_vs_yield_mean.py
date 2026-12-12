@@ -167,9 +167,9 @@ def main():
             ax.set_xlabel(label)
             if c == 0:
                 ax.set_ylabel(
-                    "Yield of the recommendation (kg/ha)"
+                    "Yield of the recommendation (kg ha$^{-1}$)"
                     if ms
-                    else "Mean yield of the recommendation (kg/ha)"
+                    else "Mean yield of the recommendation (kg ha$^{-1}$)"
                 )
             if r == 0 and not ms:
                 ax.annotate(

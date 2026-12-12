@@ -43,6 +43,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 METRICS = {  # name: (axis label, lower is better, regressors only)
     "rmse": ("RMSE (reversed)", True, True),
     "rmse_adj": ("RMSE adjusted (reversed)", True, True),
+    "spearman": ("Spearman rank correlation (within trial)", False, False),
     "top5": ("Top-5 chance-adjusted", False, False),
     "ndcg3": ("NDCG@3 chance-adjusted", False, False),
 }
@@ -86,6 +87,9 @@ def trial_metrics(pred, target, y, rows) -> dict:
         err = p - o
         out["rmse"][t] = np.sqrt(np.mean(err**2))
         out["rmse_adj"][t] = np.sqrt(np.mean((err - err.mean()) ** 2))
+        # rank correlation of the predicted score with the observed yield
+        if n > 2 and np.ptp(p) > 0 and np.ptp(obs) > 0:
+            out["spearman"][t] = spearmanr(p, obs).statistic
         # Top-5 overlap with the observed top 5
         top = np.zeros(n)
         top[np.argsort(-obs, kind="stable")[:5]] = 1
@@ -152,6 +156,9 @@ def half_splits(trials: pd.DataFrame, n_splits: int, seed: int = 1) -> list:
 
 
 def rho(a, b) -> float:
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    keep = np.isfinite(a) & np.isfinite(b)
+    a, b = a[keep], b[keep]
     if len(a) < 3 or np.ptp(a) == 0 or np.ptp(b) == 0:
         return np.nan
     return float(spearmanr(a, b).statistic)

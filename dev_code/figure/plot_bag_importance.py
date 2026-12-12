@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 
 import matplotlib
 
@@ -34,6 +35,17 @@ COLORS = {
     "Weather": "#9b59b6",
     "Genotype and scenario (categorical)": "#d62728",
 }
+COLORS.update(
+    {
+        "GH+: response and stability": "#1f77b4",
+        "GH+: mixed-model effects": "#356a99",
+        "GH+: history summaries": "#8c564b",
+        "GH+: head-to-head records": "#e377c2",
+        "GH+: history in similar trials": "#17becf",
+        "GH+: similar and nearby environments": "#bcbd22",
+        "BASE and gSSURGO": "#7f7f7f",
+    }
+)
 LEGEND = {
     "Genotype history (GH)": "GH variables",
     "Genotype and scenario (categorical)": "Genotype identifier and scenario",
@@ -90,6 +102,50 @@ BASE = {
     "n_candidates": "Candidates in the trial",
 }
 PREFIX = {"rel_": " (relative)", "z_": " (z-score)"}
+
+
+GH_BASIC = {"gh_scn_mean_yield_kg_ha", "gh_scn_mean_yield_gap"}
+SITE = {
+    "rm",
+    "plant_doy",
+    "lat",
+    "lon",
+    "rm_x_lat",
+    "n_candidates",
+    "aws0_150",
+    "soc0_20",
+    "nccpi3soy",
+    "nccpi3all",
+    "nccpi3corn",
+}
+
+
+def regroup(feature, group):
+    """Groups of Table S3 (the same sets as plot_group_importance.py).
+
+    GH is only the two basic variables. rm_x_lat and n_candidates (and the rel_/z_ versions of
+    the BASE variables) count as BASE; blend_base is a mean of GH+ scores, so it is GH+.
+    """
+    if group in ("Genotype and scenario (categorical)", "Weather"):
+        return group
+    b = re.sub(r"^(rel_|z_)", "", feature)
+    if b in GH_BASIC:
+        return "Genotype history (GH)"
+    if b in SITE:
+        return "BASE and gSSURGO"
+    if b.startswith("gh_"):
+        return "GH+: response and stability"
+    if b.startswith(("mm_", "mz_", "mn_", "blup_", "blend_")):
+        return "GH+: mixed-model effects"
+    if b.startswith("h2h"):
+        return "GH+: head-to-head records"
+    if b.startswith("hh_"):
+        return "GH+: history in similar trials"
+    if b.startswith(("sim_", "near_")):
+        return "GH+: similar and nearby environments"
+    if b.startswith(("h_", "v_", "rec_", "loc_")):
+        return "GH+: history summaries"
+    raise ValueError(feature)
 
 
 def pretty(name):
@@ -158,6 +214,8 @@ def main():
                 f"importance_{season}.parquet",
             )
         )
+        if args.catboost:
+            df["group"] = [regroup(f, g) for f, g in zip(df["feature"], df["group"])]
         render(
             df,
             out,

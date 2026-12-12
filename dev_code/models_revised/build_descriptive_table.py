@@ -86,8 +86,8 @@ def counts(d):
         ),
         (
             "Irrigated / rainfed / unknown observations",
-            f"{(irr == 1).mean() * 100:.0f}\\% / {(irr == 0).mean() * 100:.0f}\\% / "
-            f"{(irr == -1).mean() * 100:.0f}\\%",
+            f"{(irr == "1").mean() * 100:.0f}\\% / {(irr == "0").mean() * 100:.0f}\\% / "
+            f"{(irr == "-1").mean() * 100:.0f}\\%",
         ),
     ]
 

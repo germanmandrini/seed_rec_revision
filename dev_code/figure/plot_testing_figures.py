@@ -43,7 +43,7 @@ GREEN, RED, BLUE, GREY = "#2a7f47", "#c0392b", "#1f77b4", "#4a4a4a"
 
 def relabel(s):
     reg, mat = s.split("_")
-    return f"{LABEL.get(reg, reg)}_{mat}"
+    return f"{LABEL.get(reg, reg)}-{mat}"
 
 
 def load(tidy="predictions_tidy.parquet", cells_file="testing_cells_1.csv", names=None):
@@ -147,7 +147,15 @@ def fig_per_scenario(y, out):
 
 def fig_similarity(cells, out):
     mat = cells.pivot(index="scenario", columns="year", values="rho")
-    mat = mat.loc[cells.groupby("scenario")["rho"].mean().sort_values().index]
+    # scenarios ordered by the trial-weighted mean rho, as in Fig. S5 and Section 3.4
+    order = (
+        cells.dropna(subset=["rho"])
+        .groupby("scenario")
+        .apply(lambda g: np.average(g["rho"], weights=g["n_trials"]))
+        .sort_values()
+        .index
+    )
+    mat = mat.loc[order]
     sns.set_style("white")
     fig, ax = plt.subplots(figsize=(9, 6.5))
     sns.heatmap(
@@ -224,7 +232,7 @@ def fig_headroom_stability(cells, losers, out):
     ax.set_xlabel("Ranking stability: mean Spearman $\\rho$ (train vs test)")
     ax.set_ylabel("Headroom: mean ex-post Top-1 $-$ HRB (kg ha$^{-1}$)")
     cbar = plt.colorbar(sc, ax=ax, shrink=0.8)
-    cbar.set_label("$\\Delta$ yield$_{\\text{ML}}$ (kg ha$^{-1}$)")
+    cbar.set_label("$\\Delta$ yield AI (kg ha$^{-1}$)")
     ax.grid(alpha=0.3)
     fig.tight_layout()
     save(fig, out, "headroom_vs_stability")
@@ -266,7 +274,7 @@ def fig_yields_vs_rho(cells, losers, out):
     ax.grid(alpha=0.3)
     ax = axes[1]
     for col, label, color, marker in (
-        ("d_pre", "$\\Delta$ yield$_{\\mathrm{ML}}$ (AI $-$ HRB)", GREEN, "s"),
+        ("d_pre", "$\\Delta$ yield AI (AI $-$ HRB)", GREEN, "s"),
         ("headroom", "Headroom (Top-1 $-$ HRB)", "#356a99", "D"),
     ):
         ax.scatter(

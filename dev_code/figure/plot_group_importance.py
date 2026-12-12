@@ -27,7 +27,7 @@ SETS = {
 }
 GH = {"gh_scn_mean_yield_kg_ha", "gh_scn_mean_yield_gap"}
 SOIL = {"nccpi3soy", "nccpi3all", "nccpi3corn", "aws0_150", "soc0_20"}
-BASE = {"rm", "plant_doy", "lat", "lon"}
+BASE = {"rm", "plant_doy", "lat", "lon", "rm_x_lat", "n_candidates"}
 COLORS = {
     "GH": "#2a7f47",
     "GH+": "#356a99",
