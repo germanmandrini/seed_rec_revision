@@ -8,7 +8,7 @@ and the yield delta vs HRB (y) on the other, so they never share a trial.
                  --n-splits random splits, in both directions
   same figure    x and y on all 295 trials (supplement)
 
-Rows: RMSE, RMSE adjusted (within-trial centred), Top-5 chance-adjusted, NDCG@3
+Rows: RMSE, RMSE adjusted (within-trial centred), Top-10 chance-adjusted, NDCG@3
 chance-adjusted. Columns: the three targets. RMSE rows: regressors only, axis reversed,
 so that "better" is to the right everywhere and a positive rho means agreement.
 Predictions that are tied get the expected value over random orders of the ties.
@@ -44,7 +44,7 @@ METRICS = {  # name: (axis label, lower is better, regressors only)
     "rmse": ("RMSE (reversed)", True, True),
     "rmse_adj": ("RMSE adjusted (reversed)", True, True),
     "spearman": ("Spearman rank correlation (within trial)", False, False),
-    "top5": ("Top-5 chance-adjusted", False, False),
+    "top10": ("Top-10 chance-adjusted", False, False),
     "ndcg3": ("NDCG@3 chance-adjusted", False, False),
 }
 TARGET_TITLES = {
@@ -81,6 +81,7 @@ def tie_average(values: np.ndarray, score: np.ndarray) -> np.ndarray:
 def trial_metrics(pred, target, y, rows) -> dict:
     """One value per trial for every metric."""
     out = {m: np.full(len(rows), np.nan) for m in METRICS}
+    random3 = np.full(len(rows), np.nan)
     for t, idx in enumerate(rows):
         p, o, obs = pred[idx], target[idx], y[idx]
         n = len(idx)
@@ -90,11 +91,11 @@ def trial_metrics(pred, target, y, rows) -> dict:
         # rank correlation of the predicted score with the observed yield
         if n > 2 and np.ptp(p) > 0 and np.ptp(obs) > 0:
             out["spearman"][t] = spearmanr(p, obs).statistic
-        # Top-5 overlap with the observed top 5
+        # Top-10 overlap with the observed top 10
         top = np.zeros(n)
-        top[np.argsort(-obs, kind="stable")[:5]] = 1
-        overlap = tie_average(top, p)[:5].sum()
-        out["top5"][t] = (overlap - 25 / n) / (5 - 25 / n)
+        top[np.argsort(-obs, kind="stable")[:10]] = 1
+        overlap = tie_average(top, p)[:10].sum()
+        out["top10"][t] = (overlap - 100 / n) / (10 - 100 / n)
         # NDCG@3, gain = yield - trial minimum
         gain = obs - obs.min()
         disc = 1 / np.log2(np.arange(2, 5))
@@ -102,7 +103,9 @@ def trial_metrics(pred, target, y, rows) -> dict:
         if ideal > 0:
             ndcg = np.sum(tie_average(gain, p)[:3] * disc) / ideal
             random = gain.mean() * disc.sum() / ideal
-            out["ndcg3"][t] = (ndcg - random) / (1 - random)
+            out["ndcg3"][t], random3[t] = ndcg - random, random
+    # chance adjustment on the means, as in the tables: (NDCG - random) / (1 - random)
+    out["ndcg3"] /= 1 - np.nanmean(random3)
     return out
 
 

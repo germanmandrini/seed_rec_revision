@@ -52,6 +52,10 @@ def load(tidy="predictions_tidy.parquet", cells_file="testing_cells_1.csv", name
     y["scenario"] = y["scenario"].map(relabel)
     y["gain"] = y["bag_pre"] - y["hrb"]
     y["room"] = y["top1"] - y["hrb"]
+    trial_mean = t.drop_duplicates(["id_trial", "genotype"])
+    y["trial_mean"] = y["id_trial"].map(
+        trial_mean.groupby("id_trial")["yield_kg_ha"].mean()
+    )
     cells = pd.read_csv(os.path.join(C.TABLES, cells_file))
     cells["scenario"] = cells["scenario"].map(relabel)
     cells = cells[cells["year"] != 2021].copy()
@@ -240,7 +244,6 @@ def fig_headroom_stability(cells, losers, out):
 
 def fig_yields_vs_rho(cells, losers, out):
     tab = cells.dropna(subset=["rho"]).copy()
-    tab["is_loser"] = tab.scenario.isin(losers)
 
     def fit(x, v):
         m, b = np.polyfit(np.asarray(x, float), np.asarray(v, float), 1)
@@ -273,37 +276,20 @@ def fig_yields_vs_rho(cells, losers, out):
     ax.text(-0.11, 1.03, "a)", transform=ax.transAxes, fontsize=13, va="top")
     ax.grid(alpha=0.3)
     ax = axes[1]
-    for col, label, color, marker in (
-        ("d_pre", "$\\Delta$ yield AI (AI $-$ HRB)", GREEN, "s"),
-        ("headroom", "Headroom (Top-1 $-$ HRB)", "#356a99", "D"),
-    ):
-        ax.scatter(
-            tab.rho,
-            tab[col],
-            s=55,
-            alpha=0.55,
-            c=color,
-            marker=marker,
-            edgecolors="white",
-            linewidths=0.6,
-            label=label,
-        )
-        ax.plot(*fit(tab.rho, tab[col]), color=color, lw=1.6, alpha=0.9)
-    lo = tab[tab.is_loser]
     ax.scatter(
-        lo.rho,
-        lo.d_pre,
+        tab.headroom,
+        tab.d_pre,
         s=55,
-        facecolors="none",
-        edgecolors="#a02020",
-        linewidths=1.6,
+        alpha=0.7,
+        c=GREEN,
         marker="s",
-        label="Losing scenarios",
+        edgecolors="white",
+        linewidths=0.6,
     )
+    ax.plot(*fit(tab.headroom, tab.d_pre), color=GREEN, lw=1.6, alpha=0.9)
     ax.axhline(0, color="black", lw=0.6)
-    ax.set_xlabel("Ranking stability: Spearman $\\rho$ (train vs test)")
-    ax.set_ylabel("Yield gain over HRB (kg ha$^{-1}$)")
-    ax.legend(loc="upper right", frameon=True, fontsize=9)
+    ax.set_xlabel("Headroom: ex-post Top-1 $-$ HRB (kg ha$^{-1}$)")
+    ax.set_ylabel("$\\Delta$ yield AI (AI $-$ HRB, kg ha$^{-1}$)")
     ax.text(-0.11, 1.03, "b)", transform=ax.transAxes, fontsize=13, va="top")
     ax.grid(alpha=0.3)
     fig.tight_layout()
@@ -428,10 +414,10 @@ def fig_per_year(y, out):
     save(fig, out, "yield_per_year")
 
 
-def fig_pred_vs_obs(y, out):
+def fig_pred_vs_hrb(y, out):
+    """Per trial: AI pre-season yield against HRB yield, with the 1:1 line."""
     sns.set_style("whitegrid")
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.5))
-    ax = axes[0]
+    fig, ax = plt.subplots(figsize=(6.5, 5.5))
     ax.scatter(
         y["hrb"], y["bag_pre"], s=16, alpha=0.55, color="#356a99", edgecolors="none"
     )
@@ -453,6 +439,37 @@ def fig_pred_vs_obs(y, out):
         fontsize=10,
         bbox=dict(facecolor="white", edgecolor="lightgray", alpha=0.85),
     )
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    save(fig, out, "pred_vs_hrb")
+
+
+def fig_pred_vs_obs(y, out):
+    """a) HRB, AI and ex-post Top-1 against average trial yield; b) densities."""
+    sns.set_style("whitegrid")
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.5))
+    ax = axes[0]
+    for col, label, color, marker in (
+        ("hrb", "HRB", GREY, "o"),
+        ("bag_pre", "AI pre-season", GREEN, "s"),
+        ("top1", "Ex-post Top-1", "#356a99", "D"),
+    ):
+        ax.scatter(
+            y["trial_mean"],
+            y[col],
+            s=14,
+            alpha=0.45,
+            c=color,
+            marker=marker,
+            edgecolors="none",
+            label=label,
+        )
+        m, b = np.polyfit(y["trial_mean"], y[col], 1)
+        xs = np.array([y["trial_mean"].min(), y["trial_mean"].max()])
+        ax.plot(xs, m * xs + b, color=color, lw=1.8)
+    ax.set_xlabel("Average trial yield (kg ha$^{-1}$)")
+    ax.set_ylabel("Realized yield (kg ha$^{-1}$)")
+    ax.legend(loc="upper left", frameon=True, fontsize=9)
     ax.text(-0.11, 1.03, "a)", transform=ax.transAxes, fontsize=13, va="top")
     ax.grid(alpha=0.3)
     ax = axes[1]
@@ -507,6 +524,7 @@ def main():
     fig_trial_headroom(y, losers, out)
     fig_per_year(y, out)
     fig_pred_vs_obs(y, out)
+    fig_pred_vs_hrb(y, out)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 One point per tuning iteration. x: the metric averaged over the 295 validation trials.
 y: the observed yield of the model's top-1 recommended genotype, averaged over the same
 295 trials (kg/ha). No HRB and no yield delta. Rows: RMSE, RMSE adjusted, R² (regressors
-only; RMSEs reversed), Top-5 chance-adjusted, NDCG@3 chance-adjusted. Columns: targets.
+only; RMSEs reversed), Top-10 chance-adjusted, NDCG@3 chance-adjusted. Columns: targets.
 Colour = model class. Panel text: Spearman rho (all regressors; within-family median;
 rankers apart for the two ranking metrics).
 
@@ -89,7 +89,7 @@ def main():
     metrics = {k: v for k, v in METRICS.items() if k not in args.drop}
     ms = args.manuscript
     plt.rcParams.update({"font.size": 7 if ms else 8, "axes.titlesize": 9})
-    figsize = (7.2, 1.85 * len(metrics) + 0.7) if ms else (10, 14)
+    figsize = (7.2, 1.3 * len(metrics) + 0.7) if ms else (10, 14)
     fig, axes = plt.subplots(len(metrics), 3, figsize=figsize, sharey=True)
     rng = np.random.default_rng(0)
     rows = []
@@ -165,12 +165,10 @@ def main():
             else:
                 ax.set_title(text, fontsize=7, loc="left", color="#333333")
             ax.set_xlabel(label)
-            if c == 0:
-                ax.set_ylabel(
-                    "Yield of the recommendation (kg ha$^{-1}$)"
-                    if ms
-                    else "Mean yield of the recommendation (kg ha$^{-1}$)"
-                )
+            if c == 0 and not ms:
+                ax.set_ylabel("Mean yield of the recommendation (kg ha$^{-1}$)")
+            if ms and c == 0 and r == 0:
+                fig.supylabel("Yield of the recommendation (kg ha$^{-1}$)", fontsize=8)
             if r == 0 and not ms:
                 ax.annotate(
                     col_title,
